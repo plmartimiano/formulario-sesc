@@ -100,13 +100,21 @@ button:active{transform:translateY(1px)}
 .perg{display:flex;gap:12px;align-items:flex-start;background:var(--carta);border:1px solid var(--linha);
   border-radius:var(--r);padding:13px 14px;margin-bottom:8px;width:100%;text-align:left;box-shadow:var(--sombra)}
 .perg:hover{border-color:var(--musgo)}
+.perg-ver{font-size:12.5px;color:var(--musgo);font-weight:600;margin-top:6px;text-decoration:underline;text-underline-offset:3px}
 .perg-txt{font-size:14.5px;font-weight:500;line-height:1.35;flex:1}
 .perg-n{background:var(--musgo);color:#fff;border-radius:999px;min-width:24px;height:24px;display:flex;
   align-items:center;justify-content:center;font-size:12.5px;font-weight:700;margin-top:1px}
 .perg-n.zero{background:#EDEFE9;color:var(--tinta-40)}
 
 /* ---------- registros ---------- */
-.reg{background:var(--carta);border:1px solid var(--linha);border-radius:var(--r);padding:13px 14px;margin-bottom:9px;box-shadow:var(--sombra)}
+.reg{background:var(--carta);border:1px solid var(--linha);border-radius:var(--r);padding:13px 14px;margin-bottom:9px;box-shadow:var(--sombra);cursor:pointer}
+.reg:hover{border-color:var(--musgo)}
+.reg-ver{font-size:12.5px;color:var(--musgo);font-weight:600;margin-top:7px}
+.det-linha{padding:9px 0;border-bottom:1px solid var(--linha)}
+.det-linha:last-child{border-bottom:none;padding-bottom:0}
+.det-linha:first-child{padding-top:0}
+.det-rot{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--tinta-40);font-weight:600;margin-bottom:2px}
+.det-val{font-size:15px;line-height:1.4;white-space:pre-wrap}
 .reg-topo{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .reg-nome{font-weight:600;font-size:15px;line-height:1.25}
 .reg-meta{font-size:12px;color:var(--tinta-40);margin-top:3px}
@@ -279,6 +287,19 @@ button:active{transform:translateY(1px)}
     <div class="barra"><div class="wrap"><button class="btn" id="btnSalvarReg">Salvar registro</button></div></div>
   </section>
 
+  <!-- ============ DETALHE (somente leitura) ============ -->
+  <section id="telaDetalhe" class="oculto">
+    <button class="btn-txt" id="btnVoltarMeus">← Voltar aos registros</button>
+    <div class="cartao" style="margin-top:6px;border-left:5px solid var(--tinta-40)">
+      <div class="eyebrow" style="margin-bottom:4px" id="detTema">—</div>
+      <div style="font-weight:600;font-size:15px;line-height:1.3" id="detPergunta">—</div>
+    </div>
+    <h2 id="detNome" style="font-size:24px;margin:0 0 4px">—</h2>
+    <p class="lead" id="detAutor" style="margin-bottom:14px">—</p>
+    <div id="detCampos"></div>
+    <div class="aviso info" style="margin-top:14px">Esta tela é apenas para consulta. Para corrigir um registro de outra pessoa, fale com quem o cadastrou ou avise a coordenação.</div>
+  </section>
+
   <!-- ============ MEUS REGISTROS ============ -->
   <section id="telaMeus" class="oculto">
     <button class="btn-txt" id="btnVoltarEixos2">← Todas as áreas</button>
@@ -305,7 +326,7 @@ const CONFIG = {
   modo: "sheets",                 // "sheets" ou "supabase"
 
   // --- modo "sheets" (Google Apps Script) ---
-  appsScriptUrl: "https://script.google.com/macros/s/AKfycbz4WmfBVIatt2saaCplnxSIBmaYA5QUNAl4mzQXZQKaZKPhfyj9uyIB3Su-Npir9lbErQ/exec",
+  appsScriptUrl: "COLE_AQUI_A_URL_DO_APPS_SCRIPT",
 
   // --- modo "supabase" ---
   supabaseUrl:  "https://SEU-PROJETO.supabase.co",
@@ -495,7 +516,7 @@ async function sincronizarRemotos(silencioso=true){
     remotos = d.registros;
     const novos = todos().length - antes;
     pintarTudo();
-    if (!$("telaMeus").classList.contains("oculto")) pintarMeus();
+    if (!$("telaMeus").classList.contains("oculto")) pintarMeus(filtroCodigo);
     if (novos > 0) toast(`${novos} ${novos===1?"registro novo":"registros novos"} da equipe da cidade`);
     else if (!silencioso) toast("Tudo em dia com a equipe");
   }catch(e){
@@ -503,7 +524,7 @@ async function sincronizarRemotos(silencioso=true){
   }
 }
 
-const TELAS = ["telaIdent","telaEixos","telaPerguntas","telaFicha","telaMeus"];
+const TELAS = ["telaIdent","telaEixos","telaPerguntas","telaFicha","telaMeus","telaDetalhe"];
 function ir(tela){
   TELAS.forEach(t => $(t).classList.toggle("oculto", t !== tela));
   window.scrollTo({top:0, behavior:"instant"});
@@ -581,8 +602,12 @@ function abrirEixo(cod){
     const b = document.createElement("button");
     b.className = "perg";
     b.innerHTML = `<div class="perg-n ${n?"":"zero"}">${n}</div>
-      <div class="perg-txt">${p[3]}</div>`;
-    b.onclick = () => abrirFicha(p);
+      <div style="flex:1"><div class="perg-txt">${p[3]}</div>
+      ${n ? `<div class="perg-ver">Ver ${n===1?"o registro":"os "+n+" registros"} desta pergunta</div>` : ""}</div>`;
+    b.onclick = e => {
+      if (e.target.classList.contains("perg-ver")){ pintarMeus(p[0]); return; }
+      abrirFicha(p);
+    };
     box.appendChild(b);
   });
   ir("telaPerguntas");
@@ -615,14 +640,55 @@ function abrirFicha(p){
   ir("telaFicha");
 }
 
-function pintarMeus(){
+const CAMPOS_DETALHE = [
+  ["tipo","Tipo"], ["natureza","Natureza"], ["descricao","O que faz"],
+  ["ano_inicio","Ano de início"], ["endereco","Endereço"], ["bairro","Bairro ou distrito"],
+  ["zona","Zona"], ["contato_nome","Pessoa de contato"], ["telefone","Telefone ou WhatsApp"],
+  ["email","E-mail"], ["redes","Redes sociais ou site"], ["parceria","Aberto a parcerias?"],
+  ["forma_sesc","Possível forma de atuação com o SESC"], ["fonte","Como soube"],
+  ["observacoes","Observações"]
+];
+
+function abrirDetalhe(r){
+  $("detTema").textContent = r.tema || "";
+  $("detPergunta").textContent = r.pergunta || "";
+  $("detNome").textContent = r.nome || "";
+  const meu = registros.some(x => x.id === r.id);
+  const quando = r.enviado_em ? new Date(r.enviado_em).toLocaleDateString("pt-BR") : "";
+  $("detAutor").textContent = meu
+    ? `Registrado por você${quando ? " em " + quando : ""}.`
+    : `Registrado por ${r.respondente || "outra pessoa da equipe"}${quando ? " em " + quando : ""}.`;
+
+  const box = $("detCampos"); box.innerHTML = "";
+  const preenchidos = CAMPOS_DETALHE.filter(([c]) => String(r[c] ?? "").trim() !== "");
+  if (!preenchidos.length){
+    box.innerHTML = `<div class="vazio">Nenhum detalhe adicional foi preenchido neste registro.</div>`;
+  } else {
+    const cartao = document.createElement("div");
+    cartao.className = "cartao";
+    cartao.innerHTML = preenchidos.map(([c, rot]) =>
+      `<div class="det-linha"><div class="det-rot">${rot}</div><div class="det-val">${escapar(r[c])}</div></div>`
+    ).join("");
+    box.appendChild(cartao);
+  }
+  ir("telaDetalhe");
+}
+
+let filtroCodigo = null;
+
+function pintarMeus(codigo){
+  filtroCodigo = (typeof codigo === "string") ? codigo : null;
   const box = $("listaMeus"); box.innerHTML = "";
-  const lista = todos().slice().sort((a,b) => String(b.enviado_em||"").localeCompare(String(a.enviado_em||"")));
+  let lista = todos().slice().sort((a,b) => String(b.enviado_em||"").localeCompare(String(a.enviado_em||"")));
+  if (filtroCodigo) lista = lista.filter(r => r.codigo === filtroCodigo);
   const pend = registros.filter(r => r._status !== "ok").length;
+  const perg = filtroCodigo ? PERGUNTAS.find(x => x[0] === filtroCodigo) : null;
   $("meusTitulo").textContent = lista.length ? `${lista.length} ${lista.length===1?"registro":"registros"}` : "Nada registrado ainda";
-  $("meusResumo").textContent = lista.length
-    ? "Tudo que a equipe da cidade já cadastrou, do mais recente para o mais antigo."
-    : "Volte às áreas e comece pela pergunta mais fácil de responder.";
+  $("meusResumo").textContent = perg
+    ? perg[3]
+    : lista.length
+      ? "Tudo que a equipe da cidade já cadastrou, do mais recente para o mais antigo."
+      : "Volte às áreas e comece pela pergunta mais fácil de responder.";
   const av = $("avisoPendentes");
   av.innerHTML = pend
     ? `<div class="aviso amb"><b>${pend} ${pend===1?"registro ainda não foi enviado":"registros ainda não foram enviados"}.</b>
@@ -639,7 +705,9 @@ function pintarMeus(){
     const d = document.createElement("div");
     d.className = "reg";
     d.innerHTML = `<div class="reg-topo"><div><div class="reg-nome">${escapar(r.nome)}</div>
-      <div class="reg-meta">${escapar(r.tema)}${autor}</div></div>${selo}</div>`;
+      <div class="reg-meta">${escapar(r.tema)}${autor}</div></div>${selo}</div>
+      <div class="reg-ver">Ver respostas →</div>`;
+    d.onclick = () => abrirDetalhe(r);
     box.appendChild(d);
   });
   if (!lista.length) box.innerHTML = `<div class="vazio">Seu primeiro registro pode ser a pessoa que você lembrou agora mesmo.</div>`;
@@ -738,8 +806,9 @@ $("btnSalvarReg").onclick = async () => {
 $("btnVoltarEixos").onclick = () => { pintarEixos(); ir("telaEixos"); };
 $("btnVoltarEixos2").onclick = () => { pintarEixos(); ir("telaEixos"); };
 $("btnVoltarPerguntas").onclick = () => abrirEixo(perguntaAtual[1]);
-$("btnVerRegistros").onclick = pintarMeus;
-$("btnContador").onclick = () => { if (ident) pintarMeus(); };
+$("btnVerRegistros").onclick = () => pintarMeus(null);
+$("btnVoltarMeus").onclick = () => pintarMeus(filtroCodigo);
+$("btnContador").onclick = () => { if (ident) pintarMeus(null); };
 
 $("btnBaixarCsv").onclick = () => {
   const cols = ["id","enviado_em","municipio","unidade_sesc","respondente","respondente_contato","codigo","pergunta",
