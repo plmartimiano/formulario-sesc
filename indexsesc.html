@@ -88,8 +88,8 @@ button:active{transform:translateY(1px)}
   border-left:5px solid var(--cor);border-radius:var(--r);padding:14px 15px;margin-bottom:10px;
   width:100%;text-align:left;box-shadow:var(--sombra)}
 .eixo:hover{border-color:var(--tinta-40);border-left-color:var(--cor)}
-.eixo-cod{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:15px;color:var(--cor);min-width:62px}
-.eixo-temas{font-size:12.5px;color:var(--tinta-70);line-height:1.35;flex:1;min-width:0}
+.eixo-nome{font-family:"Bricolage Grotesque",sans-serif;font-weight:800;font-size:16px;line-height:1.15;letter-spacing:-.01em;margin-bottom:3px}
+.eixo-temas{font-size:12px;color:var(--tinta-70);line-height:1.35}
 .eixo-num{margin-left:auto;text-align:right;flex:none}
 .eixo-num b{font-family:"Bricolage Grotesque",sans-serif;font-size:20px;display:block;line-height:1}
 .eixo-num span{font-size:10.5px;color:var(--tinta-40);text-transform:uppercase;letter-spacing:.06em}
@@ -100,7 +100,6 @@ button:active{transform:translateY(1px)}
 .perg{display:flex;gap:12px;align-items:flex-start;background:var(--carta);border:1px solid var(--linha);
   border-radius:var(--r);padding:13px 14px;margin-bottom:8px;width:100%;text-align:left;box-shadow:var(--sombra)}
 .perg:hover{border-color:var(--musgo)}
-.perg-cod{font-size:11px;color:var(--tinta-40);letter-spacing:.04em;padding-top:2px;min-width:52px}
 .perg-txt{font-size:14.5px;font-weight:500;line-height:1.35;flex:1}
 .perg-n{background:var(--musgo);color:#fff;border-radius:999px;min-width:24px;height:24px;display:flex;
   align-items:center;justify-content:center;font-size:12.5px;font-weight:700;margin-top:1px}
@@ -165,10 +164,6 @@ button:active{transform:translateY(1px)}
         <input id="fMunicipio" autocomplete="off">
       </div>
       <div class="campo">
-        <label for="fUnidade">Unidade SESC de referência</label>
-        <input id="fUnidade" autocomplete="off">
-      </div>
-      <div class="campo">
         <label for="fRespondente">Seu nome</label>
         <input id="fRespondente" autocomplete="name">
       </div>
@@ -218,7 +213,7 @@ button:active{transform:translateY(1px)}
   <section id="telaFicha" class="oculto">
     <button class="btn-txt" id="btnVoltarPerguntas">← Voltar</button>
     <div class="cartao" style="margin-top:6px;border-left:5px solid var(--musgo)">
-      <div class="mono" style="font-size:11.5px;color:var(--tinta-40)" id="fichaCod">—</div>
+      <div class="eyebrow" style="margin-bottom:0" id="fichaCod">—</div>
       <div style="font-weight:600;font-size:16px;line-height:1.3;margin-top:4px" id="fichaPergunta">—</div>
       <div class="ajuda" style="margin-top:7px" id="fichaDica">—</div>
     </div>
@@ -240,7 +235,7 @@ button:active{transform:translateY(1px)}
       <div class="campo">
         <label for="gContatoNome">Pessoa de contato <span class="op">— quem atende</span></label>
         <div class="ajuda">Comece o telefone pelo DDD. Se não souber o número agora, escreva "a confirmar".</div>
-         <input id="gContatoNome" autocomplete="off">
+        <input id="gContatoNome" autocomplete="off">
       </div>
       <div class="dupla">
         <div class="campo">
@@ -309,7 +304,7 @@ const CONFIG = {
   modo: "sheets",                 // "sheets" ou "supabase"
 
   // --- modo "sheets" (Google Apps Script) ---
-  appsScriptUrl: "https://script.google.com/macros/s/AKfycbz4WmfBVIatt2saaCplnxSIBmaYA5QUNAl4mzQXZQKaZKPhfyj9uyIB3Su-Npir9lbErQ/exec",
+  appsScriptUrl: "COLE_AQUI_A_URL_DO_APPS_SCRIPT",
 
   // --- modo "supabase" ---
   supabaseUrl:  "https://SEU-PROJETO.supabase.co",
@@ -321,12 +316,12 @@ const CONFIG = {
    2. CONTEÚDO — 44 perguntas, listas e eixos
    ========================================================================== */
 const EIXOS = {
-  GEAC:  {temas:"Música, Literatura, Cinema, Teatro, Dança, Circo"},
-  GESC:  {temas:"Acessibilidade, Meio ambiente, Valorização social, Turismo"},
-  GEPROS:{temas:"Terceira idade, Crianças, Jovens, Direitos humanos, Identidade e diversidade"},
-  GEDFE: {temas:"Esportes"},
-  GEAVT: {temas:"Artes visuais"},
-  GEASA: {temas:"Alimentação, Saúde"}
+  GEAC:  {nome:"Música, teatro, dança e literatura", temas:"Música, Literatura, Cinema, Teatro, Dança, Circo"},
+  GESC:  {nome:"Comunidade, ambiente e turismo",     temas:"Acessibilidade, Meio ambiente, Valorização social, Turismo"},
+  GEPROS:{nome:"Pessoas, gerações e direitos",       temas:"Terceira idade, Crianças, Jovens, Direitos humanos, Identidade e diversidade"},
+  GEDFE: {nome:"Esportes",                           temas:"Esportes"},
+  GEAVT: {nome:"Artes visuais",                      temas:"Artes visuais"},
+  GEASA: {nome:"Alimentação e saúde",                temas:"Alimentação, Saúde"}
 };
 
 const PERGUNTAS = [
@@ -470,7 +465,7 @@ function pintarRegua(){
   if (!regua.children.length){
     PERGUNTAS.forEach(p => {
       const d = document.createElement("div");
-      d.className = "marca"; d.title = p[0];
+      d.className = "marca"; d.title = p[3];
       regua.appendChild(d);
     });
   }
@@ -496,8 +491,9 @@ function pintarEixos(){
     const n = contaPorEixo(cod);
     const b = document.createElement("button");
     b.className = "eixo"; b.style.setProperty("--cor", `var(--${cod})`);
-    b.innerHTML = `<div class="eixo-cod">${cod}</div>
-      <div class="eixo-temas">${EIXOS[cod].temas}</div>
+    const sub = EIXOS[cod].temas === EIXOS[cod].nome ? "" : `<div class="eixo-temas">${EIXOS[cod].temas}</div>`;
+    b.innerHTML = `<div style="flex:1;min-width:0">
+        <div class="eixo-nome" style="color:var(--${cod})">${EIXOS[cod].nome}</div>${sub}</div>
       <div class="eixo-num"><b style="color:var(--${cod})">${n}</b><span>${n===1?"registro":"registros"}</span></div>`;
     b.onclick = () => abrirEixo(cod);
     box.appendChild(b);
@@ -510,8 +506,8 @@ function pintarEixos(){
 
 function abrirEixo(cod){
   eixoAtual = cod;
-  $("eixoEyebrow").textContent = cod;
-  $("eixoTitulo").textContent = EIXOS[cod].temas;
+  $("eixoEyebrow").textContent = "Área";
+  $("eixoTitulo").textContent = EIXOS[cod].nome;
   const n = contaPorEixo(cod);
   $("eixoResumo").textContent = n
     ? `${n} ${n===1?"registro":"registros"} nesta área. Toque em qualquer pergunta para acrescentar mais.`
@@ -529,8 +525,7 @@ function abrirEixo(cod){
     const b = document.createElement("button");
     b.className = "perg";
     b.innerHTML = `<div class="perg-n ${n?"":"zero"}">${n}</div>
-      <div style="flex:1"><div class="perg-txt">${p[3]}</div>
-      <div class="perg-cod mono" style="margin-top:4px">${p[0]}</div></div>`;
+      <div class="perg-txt">${p[3]}</div>`;
     b.onclick = () => abrirFicha(p);
     box.appendChild(b);
   });
@@ -552,7 +547,7 @@ function selects(){
 
 function abrirFicha(p){
   perguntaAtual = p;
-  $("fichaCod").textContent = p[0];
+  $("fichaCod").textContent = p[2];
   $("fichaPergunta").textContent = p[3];
   $("fichaDica").textContent = p[4];
   ["gNome","gDescricao","gContatoNome","gTelefone","gBairro","gEndereco","gAno","gEmail","gRedes","gObs"]
@@ -622,7 +617,7 @@ $("btnSalvarIdent").onclick = () => {
   if (!ok) return;
   ident = {
     municipio: $("fMunicipio").value.trim(),
-    unidade_sesc: $("fUnidade").value.trim(),
+    unidade_sesc: params.get("u") || "",
     respondente: $("fRespondente").value.trim(),
     respondente_cargo: $("fCargo").value.trim(),
     respondente_telefone: $("fTelefone").value.trim(),
@@ -702,14 +697,13 @@ $("btnBaixarCsv").onclick = () => {
    ========================================================================== */
 (function iniciar(){
   selects();
-  const mUrl = params.get("m"), uUrl = params.get("u");
+  const mUrl = params.get("m");
   if (ident && mUrl && ident.municipio !== mUrl) ident = null;   // link de outro município
   if (ident){
     pintarTudo(); pintarEixos(); ir("telaEixos");
     if (registros.some(r => r._status !== "ok")) sincronizar(true);
   } else {
     if (mUrl) $("fMunicipio").value = mUrl;
-    if (uUrl) $("fUnidade").value = uUrl;
     $("topoCidade").textContent = mUrl || "—";
     pintarRegua(); ir("telaIdent");
   }
