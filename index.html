@@ -115,6 +115,13 @@ button:active{transform:translateY(1px)}
 .det-linha:first-child{padding-top:0}
 .det-rot{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--tinta-40);font-weight:600;margin-bottom:2px}
 .det-val{font-size:15px;line-height:1.4;white-space:pre-wrap}
+.det-acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.acao{display:inline-block;font-size:13.5px;font-weight:600;text-decoration:none;padding:8px 14px;
+  border-radius:999px;border:1.5px solid var(--linha);color:var(--tinta);background:#fff}
+.acao:hover{border-color:var(--tinta-40)}
+.acao.zap{background:#1F6B52;border-color:#1F6B52;color:#fff}
+.acao.zap:hover{background:var(--musgo-esc);border-color:var(--musgo-esc)}
+.det-nota{font-size:12.5px;color:var(--tinta-40);margin-top:6px;line-height:1.35}
 .reg-topo{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
 .reg-nome{font-weight:600;font-size:15px;line-height:1.25}
 .reg-meta{font-size:12px;color:var(--tinta-40);margin-top:3px}
@@ -326,7 +333,7 @@ const CONFIG = {
   modo: "sheets",                 // "sheets" ou "supabase"
 
   // --- modo "sheets" (Google Apps Script) ---
-  appsScriptUrl: "https://script.google.com/macros/s/AKfycbz4WmfBVIatt2saaCplnxSIBmaYA5QUNAl4mzQXZQKaZKPhfyj9uyIB3Su-Npir9lbErQ/exec",
+  appsScriptUrl: "COLE_AQUI_A_URL_DO_APPS_SCRIPT",
 
   // --- modo "supabase" ---
   supabaseUrl:  "https://SEU-PROJETO.supabase.co",
@@ -640,6 +647,24 @@ function abrirFicha(p){
   ir("telaFicha");
 }
 
+/**
+ * Interpreta o telefone como a pessoa digitou e devolve o número no
+ * formato que o WhatsApp entende. Devolve null quando não dá para ter certeza.
+ */
+function lerTelefone(bruto){
+  if (!bruto) return null;
+  // o campo pode trazer mais de um número ("99999-0000 / 3524-1234")
+  for (const pedaco of String(bruto).split(/[\/;,]| ou | e /i)){
+    let d = pedaco.replace(/\D/g, "");
+    if (!d) continue;
+    d = d.replace(/^0+/, "");                    // tira o zero de operadora
+    if (d.startsWith("55") && (d.length === 12 || d.length === 13)) d = d.slice(2);
+    if (d.length !== 10 && d.length !== 11) continue;   // sem DDD não dá para montar
+    return { numero: "55" + d, movel: d.length === 11 };
+  }
+  return null;
+}
+
 const CAMPOS_DETALHE = [
   ["tipo","Tipo"], ["natureza","Natureza"], ["descricao","O que faz"],
   ["ano_inicio","Ano de início"], ["endereco","Endereço"], ["bairro","Bairro ou distrito"],
@@ -666,9 +691,29 @@ function abrirDetalhe(r){
   } else {
     const cartao = document.createElement("div");
     cartao.className = "cartao";
-    cartao.innerHTML = preenchidos.map(([c, rot]) =>
-      `<div class="det-linha"><div class="det-rot">${rot}</div><div class="det-val">${escapar(r[c])}</div></div>`
-    ).join("");
+    cartao.innerHTML = preenchidos.map(([c, rot]) => {
+      let valor = `<div class="det-val">${escapar(r[c])}</div>`;
+
+      if (c === "telefone"){
+        const t = lerTelefone(r[c]);
+        valor += t
+          ? `<div class="det-acoes">
+               ${t.movel ? `<a class="acao zap" href="https://wa.me/${t.numero}" target="_blank" rel="noopener">Abrir no WhatsApp</a>` : ""}
+               <a class="acao" href="tel:+${t.numero}">Ligar</a>
+             </div>`
+          : `<div class="det-nota">Sem DDD ou incompleto — não dá para abrir o WhatsApp automaticamente.</div>`;
+      }
+
+      if (c === "email" && /\S+@\S+\.\S+/.test(r[c])){
+        valor += `<div class="det-acoes"><a class="acao" href="mailto:${encodeURIComponent(r[c]).replace(/%40/g,"@")}">Escrever e-mail</a></div>`;
+      }
+
+      if (c === "redes" && /^https?:\/\//i.test(String(r[c]).trim())){
+        valor += `<div class="det-acoes"><a class="acao" href="${escapar(r[c])}" target="_blank" rel="noopener">Abrir link</a></div>`;
+      }
+
+      return `<div class="det-linha"><div class="det-rot">${rot}</div>${valor}</div>`;
+    }).join("");
     box.appendChild(cartao);
   }
   ir("telaDetalhe");
