@@ -114,6 +114,7 @@ button:active{transform:translateY(1px)}
 .selo.ok{background:#E4F0EA;color:var(--musgo-esc)}
 .selo.pend{background:#FBEEDA;color:#8A5B0B}
 .selo.falha{background:#F8E3E3;color:var(--alerta)}
+.selo.eq{background:#E7EDF4;color:#1B3A5C}
 
 .aviso{border-radius:var(--r);padding:13px 15px;font-size:13.5px;line-height:1.45;margin-bottom:14px}
 .aviso.amb{background:#FBEEDA;border:1px solid #EFD5A6;color:#6E4A08}
@@ -183,7 +184,7 @@ button:active{transform:translateY(1px)}
       </div>
       <button class="btn" id="btnSalvarIdent">Começar o mapeamento</button>
     </div>
-    <div class="aviso info">Os contatos que você registrar serão usados apenas para a articulação de programação cultural entre o SESC e o município. O acesso à base é restrito à equipe de coordenação.</div>
+    <div class="aviso info">Este mapeamento é compartilhado: você verá o que as outras pessoas da sua cidade registrarem, e elas verão o que você registrar. Os contatos serão usados apenas para a articulação de programação cultural entre o SESC e o município.</div>
   </section>
 
   <!-- ============ EIXOS ============ -->
@@ -195,7 +196,7 @@ button:active{transform:translateY(1px)}
     </div>
     <div id="listaEixos"></div>
     <button class="btn-sec" id="btnVerRegistros" style="margin-top:6px">Ver tudo que já registrei</button>
-    <div class="rodape">Trabalhe em equipe se puder: três pessoas que conhecem a cidade por dentro, numa mesa só, rendem mais do que um formulário respondido sozinho.</div>
+    <div class="rodape">Os números acima incluem o que toda a equipe da cidade já registrou, e se atualizam sozinhos. Trabalhe em conjunto se puder: três pessoas que conhecem a cidade por dentro rendem mais do que um formulário respondido sozinho.</div>
   </section>
 
   <!-- ============ PERGUNTAS ============ -->
@@ -304,7 +305,7 @@ const CONFIG = {
   modo: "sheets",                 // "sheets" ou "supabase"
 
   // --- modo "sheets" (Google Apps Script) ---
-  appsScriptUrl: "https://script.google.com/macros/s/AKfycbz4WmfBVIatt2saaCplnxSIBmaYA5QUNAl4mzQXZQKaZKPhfyj9uyIB3Su-Npir9lbErQ/exec",
+  appsScriptUrl: "COLE_AQUI_A_URL_DO_APPS_SCRIPT",
 
   // --- modo "supabase" ---
   supabaseUrl:  "https://SEU-PROJETO.supabase.co",
@@ -446,8 +447,62 @@ async function sincronizar(silencioso=true){
 }
 
 /* ==========================================================================
-   5. NAVEGAÇÃO
+   4b. LEITURA COMPARTILHADA — traz o que a equipe do município já registrou
    ========================================================================== */
+let remotos = [];          // registros vindos da planilha
+let ultimaBusca = 0;
+
+/** Lista única: o que está neste aparelho + o que veio da planilha, sem repetir. */
+function todos(){
+  const meus = new Set(registros.map(r => r.id));
+  return registros.concat(remotos.filter(r => !meus.has(r.id)));
+}
+
+function buscarRemotos(){
+  return new Promise((resolve, reject) => {
+    if (!ident || !ident.municipio) return resolve(null);
+
+    if (CONFIG.modo === "supabase"){
+      const url = `${CONFIG.supabaseUrl}/rest/v1/${CONFIG.supabaseTabela}`
+        + `?municipio=eq.${encodeURIComponent(ident.municipio)}&select=*`;
+      return fetch(url, {headers:{ "apikey":CONFIG.supabaseKey, "Authorization":`Bearer ${CONFIG.supabaseKey}` }})
+        .then(r => r.ok ? r.json() : Promise.reject(new Error("HTTP "+r.status)))
+        .then(lista => resolve({ok:true, registros:lista}))
+        .catch(reject);
+    }
+
+    if (!CONFIG.appsScriptUrl || CONFIG.appsScriptUrl.indexOf("COLE_AQUI") === 0) return resolve(null);
+
+    // JSONP: forma mais confiável de ler um endereço do Apps Script pelo navegador
+    const cb = "cb_" + Math.random().toString(36).slice(2);
+    const s = document.createElement("script");
+    const t = setTimeout(() => { limpar(); reject(new Error("tempo esgotado")); }, 15000);
+    function limpar(){ clearTimeout(t); try{ delete window[cb]; }catch(e){ window[cb] = undefined; } s.remove(); }
+    window[cb] = d => { limpar(); resolve(d); };
+    s.onerror = () => { limpar(); reject(new Error("falha de rede")); };
+    s.src = CONFIG.appsScriptUrl + "?m=" + encodeURIComponent(ident.municipio) + "&callback=" + cb;
+    document.body.appendChild(s);
+  });
+}
+
+async function sincronizarRemotos(silencioso=true){
+  if (!ident) return;
+  ultimaBusca = Date.now();
+  try{
+    const antes = todos().length;
+    const d = await buscarRemotos();
+    if (!d || !d.ok || !Array.isArray(d.registros)) return;
+    remotos = d.registros;
+    const novos = todos().length - antes;
+    pintarTudo();
+    if (!$("telaMeus").classList.contains("oculto")) pintarMeus();
+    if (novos > 0) toast(`${novos} ${novos===1?"registro novo":"registros novos"} da equipe da cidade`);
+    else if (!silencioso) toast("Tudo em dia com a equipe");
+  }catch(e){
+    if (!silencioso) toast("Não foi possível buscar os registros da equipe agora");
+  }
+}
+
 const TELAS = ["telaIdent","telaEixos","telaPerguntas","telaFicha","telaMeus"];
 function ir(tela){
   TELAS.forEach(t => $(t).classList.toggle("oculto", t !== tela));
@@ -457,8 +512,8 @@ function ir(tela){
 /* ==========================================================================
    6. RÉGUA DE COBERTURA E CONTADORES
    ========================================================================== */
-function contaPorCodigo(cod){ return registros.filter(r => r.codigo === cod).length; }
-function contaPorEixo(eixo){ return registros.filter(r => r.eixo === eixo).length; }
+function contaPorCodigo(cod){ return todos().filter(r => r.codigo === cod).length; }
+function contaPorEixo(eixo){ return todos().filter(r => r.eixo === eixo).length; }
 
 function pintarRegua(){
   const regua = $("regua");
@@ -478,7 +533,7 @@ function pintarRegua(){
     m.style.background = tem ? `var(--${p[1]})` : "rgba(255,255,255,.16)";
   });
   $("reguaN").textContent = feitas;
-  $("topoNum").textContent = registros.length;
+  $("topoNum").textContent = todos().length;
   $("topoCidade").textContent = (ident && ident.municipio) || params.get("m") || "—";
 }
 
@@ -499,8 +554,9 @@ function pintarEixos(){
     box.appendChild(b);
   });
   const nome = ident ? ident.municipio : "sua cidade";
-  $("tituloEixos").textContent = registros.length
-    ? `${nome} já tem ${registros.length} ${registros.length===1?"registro":"registros"}`
+  const n = todos().length;
+  $("tituloEixos").textContent = n
+    ? `${nome} já tem ${n} ${n===1?"registro":"registros"}`
     : "O que sua cidade tem";
 }
 
@@ -561,10 +617,11 @@ function abrirFicha(p){
 
 function pintarMeus(){
   const box = $("listaMeus"); box.innerHTML = "";
+  const lista = todos().slice().sort((a,b) => String(b.enviado_em||"").localeCompare(String(a.enviado_em||"")));
   const pend = registros.filter(r => r._status !== "ok").length;
-  $("meusTitulo").textContent = registros.length ? `${registros.length} ${registros.length===1?"registro":"registros"}` : "Nada registrado ainda";
-  $("meusResumo").textContent = registros.length
-    ? "Do mais recente para o mais antigo."
+  $("meusTitulo").textContent = lista.length ? `${lista.length} ${lista.length===1?"registro":"registros"}` : "Nada registrado ainda";
+  $("meusResumo").textContent = lista.length
+    ? "Tudo que a equipe da cidade já cadastrou, do mais recente para o mais antigo."
     : "Volte às áreas e comece pela pergunta mais fácil de responder.";
   const av = $("avisoPendentes");
   av.innerHTML = pend
@@ -572,17 +629,20 @@ function pintarMeus(){
        Estão salvos neste aparelho. Verifique a conexão e toque abaixo para tentar de novo.
        <button class="btn-sec" style="margin-top:10px" onclick="sincronizar(false)">Tentar enviar de novo</button></div>`
     : "";
-  [...registros].reverse().forEach(r => {
-    const selo = r._status === "ok" ? `<span class="selo ok">enviado</span>`
+  lista.forEach(r => {
+    const meu = registros.some(x => x.id === r.id);
+    const selo = !meu ? `<span class="selo eq">da equipe</span>`
+               : r._status === "ok" ? `<span class="selo ok">enviado</span>`
                : r._status === "falha" ? `<span class="selo falha">não enviado</span>`
                : `<span class="selo pend">enviando</span>`;
+    const autor = (!meu && r.respondente) ? ` · ${escapar(r.respondente)}` : "";
     const d = document.createElement("div");
     d.className = "reg";
     d.innerHTML = `<div class="reg-topo"><div><div class="reg-nome">${escapar(r.nome)}</div>
-      <div class="reg-meta"><span class="mono">${r.codigo}</span> · ${escapar(r.tema)}</div></div>${selo}</div>`;
+      <div class="reg-meta">${escapar(r.tema)}${autor}</div></div>${selo}</div>`;
     box.appendChild(d);
   });
-  if (!registros.length) box.innerHTML = `<div class="vazio">Seu primeiro registro pode ser a pessoa que você lembrou agora mesmo.</div>`;
+  if (!lista.length) box.innerHTML = `<div class="vazio">Seu primeiro registro pode ser a pessoa que você lembrou agora mesmo.</div>`;
   ir("telaMeus");
 }
 
@@ -625,6 +685,7 @@ $("btnSalvarIdent").onclick = () => {
     token: params.get("k") || ""
   };
   salvarLocal(); pintarTudo(); ir("telaEixos");
+  sincronizarRemotos(true);
   toast("Tudo pronto. Comece pela área que você conhece melhor.");
 };
 
@@ -671,6 +732,7 @@ $("btnSalvarReg").onclick = async () => {
   try{ await enviar(reg); guardado._status = "ok"; }
   catch(e){ guardado._status = "falha"; toast("Salvo neste aparelho, mas ainda não enviado. Tentaremos de novo sozinho."); }
   salvarLocal(); pintarTudo();
+  sincronizarRemotos(true);
 };
 
 $("btnVoltarEixos").onclick = () => { pintarEixos(); ir("telaEixos"); };
@@ -684,7 +746,7 @@ $("btnBaixarCsv").onclick = () => {
     "tema","eixo","nome","tipo","natureza","descricao","ano_inicio","endereco","bairro","zona","contato_nome",
     "telefone","email","redes","parceria","forma_sesc","fonte","observacoes"];
   const esc = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
-  const csv = "\uFEFF" + [cols.join(";"), ...registros.map(r => cols.map(c => esc(r[c])).join(";"))].join("\r\n");
+  const csv = "\uFEFF" + [cols.join(";"), ...todos().map(r => cols.map(c => esc(r[c])).join(";"))].join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"}));
   a.download = `mapeamento-${(ident?.municipio || "municipio").toLowerCase().replace(/\s+/g,"-")}.csv`;
@@ -702,12 +764,21 @@ $("btnBaixarCsv").onclick = () => {
   if (ident){
     pintarTudo(); pintarEixos(); ir("telaEixos");
     if (registros.some(r => r._status !== "ok")) sincronizar(true);
+    sincronizarRemotos(true);
   } else {
     if (mUrl) $("fMunicipio").value = mUrl;
     $("topoCidade").textContent = mUrl || "—";
     pintarRegua(); ir("telaIdent");
   }
-  window.addEventListener("online", () => sincronizar(true));
+  window.addEventListener("online", () => { sincronizar(true); sincronizarRemotos(true); });
+
+  // Atualiza sozinho: a cada 90 segundos com a tela aberta, e ao voltar para o aplicativo
+  setInterval(() => {
+    if (document.visibilityState === "visible") sincronizarRemotos(true);
+  }, 90000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && Date.now() - ultimaBusca > 10000) sincronizarRemotos(true);
+  });
 })();
 </script>
 </body>
