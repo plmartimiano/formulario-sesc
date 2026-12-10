@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agendamento de visita técnica – Mapeamento Sesc Piracicaba</title>
+<style>
+:root{--ink:#1d2a36;--muted:#5d6b78;--line:#dde3e8;--bg:#f5f3ef;--card:#fff;--terra:#b5532f;--livre:#2f7d4f;--livre-bg:#e3f2e8;--res:#a8641a;--res-bg:#fbeedc;--blq:#7b8590;--blq-bg:#eceef0}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg);font-size:17px;line-height:1.45}
+header{background:var(--ink);color:#fff;padding:22px 18px 20px}
+header small{display:block;opacity:.75;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
+header h1{margin:6px 0 4px;font-size:23px;line-height:1.2}
+header p{margin:0;opacity:.85;font-size:15px}
+main{max-width:720px;margin:0 auto;padding:16px 14px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.passo{font-size:13px;font-weight:700;color:var(--terra);text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px}
+h2{margin:0 0 12px;font-size:19px}
+label{display:block;font-weight:600;font-size:15px;margin:12px 0 5px}
+select,input,textarea{width:100%;font:inherit;padding:12px;border:1px solid #c5ced6;border-radius:10px;background:#fff;color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+.nota{font-size:15px;color:var(--muted);margin:0 0 10px}
+.duracao{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:15px;margin:0 0 12px}
+.sub{font-size:14px;font-weight:700;color:var(--muted);margin:14px 0 2px;text-transform:uppercase;letter-spacing:.04em}
+.legenda{display:flex;flex-wrap:wrap;gap:12px;font-size:14px;color:var(--muted);margin:4px 0 12px}
+.legenda span{display:inline-flex;align-items:center;gap:6px}
+.legenda i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.mesnav{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.mesnav b{font-size:18px}
+.mesnav button{border:1px solid var(--line);background:#fff;border-radius:10px;width:44px;height:40px;font-size:20px;cursor:pointer}
+.mesnav button:disabled{opacity:.3;cursor:default}
+.grade{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.dow{text-align:center;font-size:12px;font-weight:700;color:var(--muted);padding:4px 0}
+.dia{aspect-ratio:1/1;border-radius:9px;border:1px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:16px;font-weight:600;background:transparent;color:#b6bec6;padding:0;font-family:inherit}
+.dia em{font-style:normal;font-size:10px;font-weight:600;margin-top:1px}
+.dia.livre{background:var(--livre-bg);color:var(--livre);border-color:#b9dcc6;cursor:pointer}
+.dia.res{background:var(--res-bg);color:var(--res)}
+.dia.blq{background:var(--blq-bg);color:var(--blq);text-decoration:line-through}
+.dia.sel{outline:3px solid var(--ink);outline-offset:1px}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+.slot{border-radius:12px;padding:14px 8px;text-align:center;font:inherit;font-weight:700;font-size:17px;border:2px solid var(--line);background:#fff}
+.slot small{display:block;font-weight:600;font-size:13px;margin-top:2px}
+.slot.livre{border-color:#9fcfb1;color:var(--livre);cursor:pointer}
+.slot.livre.sel{background:var(--livre);color:#fff;border-color:var(--livre)}
+.slot.res{background:var(--res-bg);color:var(--res);border-color:transparent}
+.slot.blq{background:var(--blq-bg);color:var(--blq);border-color:transparent}
+.btn{display:block;width:100%;margin-top:18px;padding:15px;border:0;border-radius:12px;background:var(--terra);color:#fff;font:inherit;font-weight:700;font-size:18px;cursor:pointer}
+.btn:disabled{background:#c9b3a9;cursor:default}
+.aviso{padding:12px 14px;border-radius:10px;font-size:15px;margin-top:12px}
+.aviso.erro{background:#fbe5e1;color:#8c2a17}
+.aviso.info{background:#e7f1fb;color:#1e4f7a}
+.resumo{background:var(--bg);border-radius:10px;padding:12px 14px;font-size:16px;margin-top:6px}
+.ok{text-align:center}
+.ok .sel{font-size:52px;line-height:1}
+.oculto{display:none}
+.demo{background:#fff4c9;color:#6b5200;font-size:13px;text-align:center;padding:6px}
+footer{text-align:center;font-size:13px;color:var(--muted);padding:10px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="demo" class="demo oculto">Modo demonstração – dados fictícios. Cole a URL do Apps Script em API_URL para ativar a agenda real.</div>
+<header>
+  <small>SIPAPE · Sesc Piracicaba</small>
+  <h1>Agendamento da visita técnica</h1>
+  <p>Mapeamento dos atores socioculturais e dos espaços de cultura, lazer e esporte</p>
+</header>
+
+<main>
+  <div id="carregando" class="card">Carregando a agenda…</div>
+
+  <div id="fluxo" class="oculto">
+    <section class="card">
+      <div class="passo">Passo 1</div>
+      <h2>Seu município</h2>
+      <select id="municipio"><option value="">Selecione o município…</option></select>
+      <div id="avisoMun" class="aviso info oculto"></div>
+    </section>
+
+    <section class="card" id="cardData">
+      <div class="passo">Passo 2</div>
+      <h2>Escolha o dia e o horário</h2>
+      <p class="duracao">⏱ A duração média da visita é de <strong>2 horas</strong>.</p>
+      <p class="nota" id="notaDur">Selecione primeiro o município para ver as datas disponíveis.</p>
+      <div id="calendario" class="oculto">
+        <div class="legenda">
+          <span><i style="background:var(--livre-bg);border:1px solid #b9dcc6"></i>Disponível</span>
+          <span><i style="background:var(--res-bg)"></i>Reservado</span>
+          <span><i style="background:var(--blq-bg)"></i>Indisponível</span>
+        </div>
+        <div class="mesnav">
+          <button id="ant" aria-label="Mês anterior">‹</button>
+          <b id="mesTitulo"></b>
+          <button id="prox" aria-label="Próximo mês">›</button>
+        </div>
+        <div class="grade" id="grade"></div>
+        <div id="boxSlots" class="oculto">
+          <label id="diaTitulo"></label>
+          <div class="sub">Escolha o período</div>
+          <div class="slots" id="periodos"></div>
+          <div id="boxHoras" class="oculto">
+            <div class="sub">Escolha o horário</div>
+            <div class="slots" id="slots"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="passo">Passo 3</div>
+      <h2>Seus dados e quem vai nos receber</h2>
+      <label for="agend">Seu nome (quem está fazendo o agendamento) *</label>
+      <input id="agend" autocomplete="name">
+      <label for="resp">Nome do(a) responsável que vai receber a visita *</label>
+      <input id="resp">
+      <label for="cargo">Cargo</label>
+      <input id="cargo" placeholder="Ex.: Secretária Municipal de Cultura">
+      <label for="tel">Telefone / WhatsApp *</label>
+      <input id="tel" type="tel" inputmode="tel" placeholder="(19) 99999-9999">
+      <label for="email">E-mail *</label>
+      <input id="email" type="email" inputmode="email">
+      <label for="local">Endereço / local da reunião *</label>
+      <textarea id="local" placeholder="Ex.: Secretaria de Cultura – Rua XV de Novembro, 100, Centro (sala de reuniões, 2º andar)"></textarea>
+      <label for="obs">Observações</label>
+      <textarea id="obs" placeholder="Ponto de referência, estacionamento, outras informações"></textarea>
+
+      <div class="resumo" id="resumo">Selecione o município, o dia e o horário.</div>
+      <button class="btn" id="enviar" disabled>Confirmar agendamento</button>
+      <div id="erro" class="aviso erro oculto"></div>
+    </section>
+  </div>
+
+  <section id="sucesso" class="card ok oculto">
+    <div class="sel">✓</div>
+    <h2>Visita agendada!</h2>
+    <p id="sucessoTxt"></p>
+    <p style="font-size:15px;color:var(--muted)">Uma confirmação foi enviada ao e-mail informado. A visita contará com a participação de uma representante do Sesc Piracicaba. Para remarcar: cultura@sipape.com.br · (19) 99627-6751.</p>
+  </section>
+</main>
+<footer>SIPAPE – Soluções Inteligentes para Administração Pública e Empresarial · Contrato Sesc nº 1.100.990</footer>
+
+<script>
+// ====== COLE AQUI a URL do app da Web do Apps Script (termina em /exec) ======
+const API_URL = '';
+// ============================================================================
+
+const MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+const DIAS = ['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const $ = id => document.getElementById(id);
+let agenda = { horarios: [], municipios: [] };
+let porDia = {};          // 'aaaa-mm-dd' -> [{hora,fim,periodo,status}]
+let meses = [];
+let mesIdx = 0, diaSel = '', perSel = '', escolha = '';   // perSel = 'MANHÃ'/'TARDE'; escolha = hora ('08:00')
+let desenhado = false;
+
+const norm = s => String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+const fmtH = h => h.replace(':00','h').replace(':','h');
+const dataLonga = iso => { const [y,m,d] = iso.split('-').map(Number); const dt = new Date(y,m-1,d); return DIAS[dt.getDay()] + ', ' + d + ' de ' + MESES[m-1]; };
+const munAtual = () => agenda.municipios.find(m => m.nome === $('municipio').value);
+const porPeriodo = () => { const m = munAtual(); return !!m && m.duracao === 'PERÍODO'; };
+
+async function carregar() {
+  try {
+    if (!API_URL) { $('demo').classList.remove('oculto'); aplicar(demo()); return; }
+    const r = await fetch(API_URL + '?t=' + Date.now());
+    const j = await r.json();
+    if (!j.ok) throw new Error();
+    aplicar(j);
+  } catch (e) {
+    $('carregando').textContent = 'Não foi possível carregar a agenda agora. Atualize a página em instantes ou fale com a equipe: cultura@sipape.com.br · (19) 99627-6751.';
+  }
+}
+
+function aplicar(j) {
+  agenda = j;
+  porDia = {};
+  j.horarios.forEach(h => (porDia[h.data] = porDia[h.data] || []).push(h));
+  Object.values(porDia).forEach(l => l.sort((a,b) => a.hora.localeCompare(b.hora)));
+  meses = [...new Set(Object.keys(porDia).map(d => d.slice(0,7)))].sort();
+  if (!desenhado) {
+    const hoje = new Date(); const atual = hoje.getFullYear() + '-' + String(hoje.getMonth()+1).padStart(2,'0');
+    const i = meses.findIndex(m => m >= atual);
+    mesIdx = i >= 0 ? i : Math.max(meses.length - 1, 0);
+  }
+  montarMunicipios();
+  if (diaSel && !opcoesDoDia(diaSel).some(o => o.chave === escolha && o.st === 'livre')) escolha = '';
+  if (diaSel && estadoDia(diaSel) !== 'livre') { diaSel = ''; perSel = ''; }
+  redesenhar();
+  $('carregando').classList.add('oculto');
+  $('fluxo').classList.remove('oculto');
+  desenhado = true;
+}
+
+function montarMunicipios() {
+  const sel = $('municipio'); const atual = sel.value;
+  sel.length = 1;
+  agenda.municipios.forEach(m => {
+    const o = document.createElement('option');
+    o.value = m.nome; o.textContent = m.nome + (m.agendado ? ' — já agendado' : '');
+    o.disabled = m.agendado; sel.appendChild(o);
+  });
+  const pedido = atual || (!desenhado && new URLSearchParams(location.search).get('m'));
+  if (pedido) { const m = agenda.municipios.find(x => norm(x.nome) === norm(pedido)); if (m) sel.value = m.nome; }
+  avisoMun(munAtual());
+}
+function avisoMun(m) {
+  const box = $('avisoMun');
+  if (m && m.agendado) { box.textContent = m.nome + ' já tem visita agendada. Para remarcar, fale com a equipe: cultura@sipape.com.br · (19) 99627-6751.'; box.classList.remove('oculto'); }
+  else box.classList.add('oculto');
+}
+
+// Horários de um dia. Para municípios distantes (Duração = PERÍODO na planilha), um horário só
+// fica livre se o período inteiro estiver livre, por causa do deslocamento.
+function opcoesDoDia(iso) {
+  const l = porDia[iso] || [];
+  const inteiro = porPeriodo();
+  return l.map(h => {
+    let st = h.status === 'LIVRE' ? 'livre' : h.status === 'RESERVADO' ? 'res' : 'blq';
+    if (inteiro && st === 'livre' && l.some(x => x.periodo === h.periodo && x.status !== 'LIVRE')) st = 'blq';
+    return { chave: h.hora, periodo: h.periodo, titulo: fmtH(h.hora) + ' às ' + fmtH(h.fim), st };
+  });
+}
+function estadoDe(ops) {
+  if (!ops.length) return '';
+  if (ops.some(o => o.st === 'livre')) return 'livre';
+  if (ops.some(o => o.st === 'res')) return 'res';
+  return 'blq';
+}
+const estadoDia = iso => estadoDe(opcoesDoDia(iso));
+
+function redesenhar() {
+  const m = munAtual();
+  const pronto = m && !m.agendado;
+  $('calendario').classList.toggle('oculto', !pronto);
+  $('notaDur').textContent = !m ? 'Selecione primeiro o município para ver as datas disponíveis.'
+    : m.agendado ? 'Este município já tem visita agendada.'
+    : 'Escolha o dia, depois o período e o horário.';
+  if (pronto) { desenharMes(); if (diaSel) desenharSlots(); else $('boxSlots').classList.add('oculto'); }
+  atualizarResumo();
+}
+
+function desenharMes() {
+  const g = $('grade'); g.textContent = '';
+  if (!meses.length) { $('mesTitulo').textContent = 'Sem datas abertas'; return; }
+  const [y,m] = meses[mesIdx].split('-').map(Number);
+  $('mesTitulo').textContent = MESES[m-1][0].toUpperCase() + MESES[m-1].slice(1) + ' de ' + y;
+  $('ant').disabled = mesIdx === 0; $('prox').disabled = mesIdx === meses.length - 1;
+  ['D','S','T','Q','Q','S','S'].forEach(d => { const e = document.createElement('div'); e.className = 'dow'; e.textContent = d; g.appendChild(e); });
+  const primeiro = new Date(y, m-1, 1).getDay();
+  for (let i = 0; i < primeiro; i++) g.appendChild(document.createElement('div'));
+  const total = new Date(y, m, 0).getDate();
+  for (let d = 1; d <= total; d++) {
+    const iso = y + '-' + String(m).padStart(2,'0') + '-' + String(d).padStart(2,'0');
+    const st = estadoDia(iso);
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'dia ' + st + (iso === diaSel ? ' sel' : '');
+    b.textContent = d;
+    if (st) { const em = document.createElement('em'); em.textContent = st === 'livre' ? 'livre' : st === 'res' ? 'lotado' : 'indisp.'; b.appendChild(em); }
+    if (st === 'livre') b.onclick = () => { diaSel = iso; perSel = ''; escolha = ''; desenharMes(); desenharSlots(); atualizarResumo(); $('boxSlots').scrollIntoView({block:'nearest'}); };
+    else b.disabled = true;
+    g.appendChild(b);
+  }
+}
+
+function botao(titulo, st, sel, onClick) {
+  const b = document.createElement('button'); b.type = 'button';
+  b.className = 'slot ' + st + (sel ? ' sel' : '');
+  b.textContent = titulo;
+  const s = document.createElement('small'); s.textContent = st === 'livre' ? 'disponível' : st === 'res' ? 'reservado' : 'indisponível'; b.appendChild(s);
+  if (st === 'livre') b.onclick = onClick; else b.disabled = true;
+  return b;
+}
+
+function desenharSlots() {
+  $('boxSlots').classList.remove('oculto');
+  $('diaTitulo').textContent = dataLonga(diaSel).replace(/^./, c => c.toUpperCase());
+  const ops = opcoesDoDia(diaSel);
+  const per = $('periodos'); per.textContent = '';
+  ['MANHÃ','TARDE'].forEach(p => {
+    const doPer = ops.filter(o => o.periodo === p); if (!doPer.length) return;
+    per.appendChild(botao(p === 'MANHÃ' ? 'Manhã' : 'Tarde', estadoDe(doPer), p === perSel,
+      () => { perSel = p; escolha = ''; desenharSlots(); atualizarResumo(); }));
+  });
+  const box = $('slots'); box.textContent = '';
+  $('boxHoras').classList.toggle('oculto', !perSel);
+  ops.filter(o => o.periodo === perSel).forEach(o =>
+    box.appendChild(botao(o.titulo, o.st, o.chave === escolha, () => { escolha = o.chave; desenharSlots(); atualizarResumo(); })));
+}
+
+function atualizarResumo() {
+  const m = munAtual();
+  const op = diaSel && opcoesDoDia(diaSel).find(o => o.chave === escolha);
+  const pronto = m && !m.agendado && op;
+  $('resumo').textContent = pronto ? m.nome + ' · ' + dataLonga(diaSel) + ' · ' + op.titulo : 'Selecione o município, o dia e o horário.';
+  $('enviar').disabled = !pronto;
+}
+
+$('municipio').onchange = () => { diaSel = ''; perSel = ''; escolha = ''; avisoMun(munAtual()); redesenhar(); };
+$('ant').onclick = () => { if (mesIdx > 0) { mesIdx--; desenharMes(); } };
+$('prox').onclick = () => { if (mesIdx < meses.length - 1) { mesIdx++; desenharMes(); } };
+
+$('enviar').onclick = async () => {
+  $('erro').classList.add('oculto');
+  const p = { acao:'reservar', municipio:$('municipio').value, data:diaSel, agendadoPor:$('agend').value.trim(),
+    responsavel:$('resp').value.trim(), cargo:$('cargo').value.trim(), telefone:$('tel').value.trim(),
+    email:$('email').value.trim(), local:$('local').value.trim(), obs:$('obs').value.trim() };
+  p.hora = escolha;
+  if (!p.agendadoPor) return mostrarErro('Informe seu nome (quem está fazendo o agendamento).');
+  if (!p.responsavel || !p.telefone || !p.email) return mostrarErro('Preencha nome, telefone e e-mail do(a) responsável.');
+  if (!p.local) return mostrarErro('Informe o endereço / local da reunião.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)) return mostrarErro('Confira o e-mail informado.');
+  const btn = $('enviar'); btn.disabled = true; btn.textContent = 'Enviando…';
+  try {
+    let j;
+    if (!API_URL) j = reservarDemo(p);
+    else { const r = await fetch(API_URL, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(p) }); j = await r.json(); }
+    if (j.ok) {
+      $('fluxo').classList.add('oculto'); $('sucesso').classList.remove('oculto');
+      $('sucessoTxt').textContent = j.municipio + ' · ' + dataLonga(j.data) + ' de ' + j.data.slice(0,4) + ', ' + j.rotulo + '.';
+      window.scrollTo(0, 0);
+    } else {
+      if (j.agenda) aplicar(j.agenda);
+      mostrarErro(j.erro || 'Não foi possível concluir. Tente novamente.');
+    }
+  } catch (e) {
+    mostrarErro('Falha de conexão. Verifique a internet e tente de novo.');
+  }
+  btn.textContent = 'Confirmar agendamento'; atualizarResumo();
+};
+function mostrarErro(t) { const e = $('erro'); e.textContent = t; e.classList.remove('oculto'); }
+
+// ---------- dados de demonstração (usados só quando API_URL está vazia) ----------
+function demo() {
+  const perto = ['Rio Claro','Corumbataí','Santa Gertrudes','Ipeúna','Cordeirópolis','Saltinho','Iracemápolis','Rio das Pedras','Araras','Limeira'];
+  const longe = ['Rafard','Pereiras','Santa Maria da Serra','Elias Fausto','Mombuca','Charqueada','Capivari','Cerquilho','São Pedro','Águas de São Pedro','Cesário Lange','Bofete','Tietê','Boituva','Jumirim','Conchas','Laranjal Paulista','Pardinho','Porto Feliz','Anhembi','Porangaba'];
+  const fer = ['2026-12-24','2026-12-25','2026-12-31','2027-01-01','2027-02-08','2027-02-09','2027-02-10'];
+  const fim = h => { const [a,b] = h.split(':').map(Number); const t = a*60+b+120; return String(Math.floor(t/60)).padStart(2,'0') + ':' + String(t%60).padStart(2,'0'); };
+  const horarios = []; const d = new Date(2026, 11, 14), ult = new Date(2027, 1, 26); let n = 0;
+  while (d <= ult) {
+    if (d.getDay() % 6) {
+      const iso = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+      ['08:00','10:30','13:00','15:30'].forEach(h => { n++; horarios.push({ data: iso, hora: h, fim: fim(h), periodo: h < '12:00' ? 'MANHÃ' : 'TARDE',
+        status: fer.includes(iso) ? 'BLOQUEADO' : n % 9 === 4 ? 'RESERVADO' : n % 13 === 6 ? 'BLOQUEADO' : 'LIVRE' }); });
+    }
+    d.setDate(d.getDate() + 1);
+  }
+  const municipios = [...perto.map(m => ({ nome:m, duracao:'2 HORAS' })), ...longe.map(m => ({ nome:m, duracao:'PERÍODO' }))]
+    .sort((a,b) => a.nome.localeCompare(b.nome, 'pt')).map(m => ({ ...m, agendado: m.nome === 'Araras' || m.nome === 'Limeira' }));
+  return { ok:true, horarios, municipios };
+}
+function reservarDemo(p) {
+  const h = agenda.horarios.find(x => x.data === p.data && x.hora === p.hora);
+  const op = opcoesDoDia(p.data).find(o => o.chave === p.hora);
+  if (!h || !op || op.st !== 'livre') return { ok:false, erro:'Esse horário acabou de ser ocupado. Escolha outro, por favor.' };
+  h.status = 'RESERVADO';
+  if (porPeriodo()) agenda.horarios.forEach(x => { if (x.data === p.data && x.periodo === h.periodo && x !== h) x.status = 'BLOQUEADO'; });
+  return { ok:true, municipio:p.municipio, data:p.data, rotulo: (h.periodo === 'MANHÃ' ? 'manhã' : 'tarde') + ', das ' + fmtH(p.hora) + ' às ' + fmtH(h.fim) };
+}
+
+carregar();
+</script>
+</body>
+</html>
