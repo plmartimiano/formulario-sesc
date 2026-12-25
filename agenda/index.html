@@ -331,7 +331,7 @@ function mostrarErro(t) { const e = $('erro'); e.textContent = t; e.classList.re
 
 // ---------- dados de demonstração (usados só quando API_URL está vazia) ----------
 function demo() {
-  const perto = ['Rio Claro','Corumbataí','Santa Gertrudes','Ipeúna','Cordeirópolis','Saltinho','Iracemápolis','Rio das Pedras','Araras','Limeira'];
+  const perto = ['Rio Claro','Piracicaba','Corumbataí','Santa Gertrudes','Ipeúna','Cordeirópolis','Saltinho','Iracemápolis','Rio das Pedras','Araras','Limeira'];
   const longe = ['Rafard','Pereiras','Santa Maria da Serra','Elias Fausto','Mombuca','Charqueada','Capivari','Cerquilho','São Pedro','Águas de São Pedro','Cesário Lange','Bofete','Tietê','Boituva','Jumirim','Conchas','Laranjal Paulista','Pardinho','Porto Feliz','Anhembi','Porangaba'];
   const fer = ['2026-12-24','2026-12-25','2026-12-31','2027-01-01','2027-02-08','2027-02-09','2027-02-10'];
   const fim = h => { const [a,b] = h.split(':').map(Number); const t = a*60+b+120; return String(Math.floor(t/60)).padStart(2,'0') + ':' + String(t%60).padStart(2,'0'); };
