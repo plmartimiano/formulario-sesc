@@ -45,7 +45,7 @@ header{
   padding:5px 12px;font-size:13px;font-weight:600;white-space:nowrap;color:#fff;cursor:pointer}
 .contador b{font-family:"Bricolage Grotesque",sans-serif;font-size:15px}
 
-/* ---------- SIGNATURE: régua de cobertura (44 marcas) ---------- */
+/* ---------- SIGNATURE: régua de cobertura, uma marca por pergunta ---------- */
 .regua{display:flex;gap:2px;padding:11px 0 12px;align-items:flex-end}
 .marca{flex:1;height:12px;border-radius:2px;background:rgba(255,255,255,.16);transition:background .45s ease,height .45s ease}
 .marca.feita{height:20px}
@@ -72,6 +72,11 @@ textarea{min-height:78px;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--musgo);box-shadow:0 0 0 3px rgba(31,107,82,.14)}
 input.erro,select.erro,textarea.erro{border-color:var(--alerta);box-shadow:0 0 0 3px rgba(176,41,47,.12)}
 .msg-erro{color:var(--alerta);font-size:12.5px;font-weight:600;margin-top:5px}
+.contagem{font-size:12px;color:var(--tinta-40);margin-top:5px;text-align:right}
+.contagem.cheia{color:var(--alerta);font-weight:600;text-align:left}
+.cidade-fixa{display:flex;align-items:center;gap:9px;background:#E4F0EA;border:1.5px solid #BBD9CB;
+  border-radius:8px;padding:11px 13px;font-size:17px;font-weight:600;color:var(--musgo-esc)}
+.cidade-fixa::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--musgo);flex:none}
 
 button{font-family:inherit;cursor:pointer;border:none;border-radius:8px;font-weight:600;transition:transform .08s,background .15s}
 button:active{transform:translateY(1px)}
@@ -160,7 +165,7 @@ button:active{transform:translateY(1px)}
     </div>
     <div style="display:flex;gap:10px;align-items:center">
       <div class="regua" id="regua" style="flex:1"></div>
-      <div class="regua-leg"><span id="reguaN">0</span>/44</div>
+      <div class="regua-leg"><span id="reguaN">0</span>/<span id="reguaTotal">—</span></div>
     </div>
   </div>
 </header>
@@ -175,26 +180,35 @@ button:active{transform:translateY(1px)}
       <p class="lead">Leva um minuto. Depois disso, você registra cada ator ou espaço em poucos toques — e pode voltar quantas vezes quiser pelo mesmo link.</p>
     </div>
     <div class="cartao">
-      <div class="campo">
+      <div class="campo" id="campoCidadeFixa">
+        <label>Município</label>
+        <div class="cidade-fixa"><span id="cidadeFixaNome">—</span></div>
+        <button type="button" class="btn-txt" id="btnTrocarCidade">Não é esta cidade?</button>
+      </div>
+      <div class="campo" id="campoCidadeLista">
         <label for="fMunicipio">Município</label>
-        <input id="fMunicipio" autocomplete="off">
+        <select id="fMunicipio"></select>
+      </div>
+      <div class="campo oculto" id="campoCidadeOutro">
+        <label for="fMunicipioOutro">Nome do município</label>
+        <input id="fMunicipioOutro" maxlength="200" autocomplete="off" placeholder="Digite o nome da cidade">
       </div>
       <div class="campo">
         <label for="fRespondente">Seu nome</label>
-        <input id="fRespondente" autocomplete="name">
+        <input id="fRespondente" maxlength="200" autocomplete="name">
       </div>
       <div class="campo">
         <label for="fCargo">Cargo, função ou vínculo</label>
-        <input id="fCargo" placeholder="Ex.: agente cultural da Secretaria de Cultura">
+        <input id="fCargo" maxlength="200" placeholder="Ex.: agente cultural da Secretaria de Cultura">
       </div>
       <div class="dupla">
         <div class="campo">
           <label for="fTelefone">Telefone ou WhatsApp</label>
-          <input id="fTelefone" inputmode="tel" autocomplete="tel" placeholder="(19) 99999-0000">
+          <input id="fTelefone" maxlength="120" inputmode="tel" autocomplete="tel" placeholder="(19) 99999-0000">
         </div>
         <div class="campo">
           <label for="fEmail">E-mail</label>
-          <input id="fEmail" inputmode="email" autocomplete="email">
+          <input id="fEmail" maxlength="120" inputmode="email" autocomplete="email">
         </div>
       </div>
       <button class="btn" id="btnSalvarIdent">Começar o mapeamento</button>
@@ -237,7 +251,7 @@ button:active{transform:translateY(1px)}
       <div class="campo">
         <label for="gNome">Nome do ator, espaço ou manifestação</label>
         <div class="ajuda">Nome próprio, como as pessoas da cidade chamam. Não escreva a categoria.</div>
-        <input id="gNome" autocomplete="off">
+        <input id="gNome" maxlength="300" autocomplete="off">
       </div>
       <div class="campo">
         <label for="gTipo">Tipo</label>
@@ -246,17 +260,17 @@ button:active{transform:translateY(1px)}
       <div class="campo">
         <label for="gDescricao">O que faz, em poucas linhas</label>
         <div class="ajuda">O suficiente para quem nunca ouviu falar entender por que essa pessoa ou grupo importa na cidade.</div>
-        <textarea id="gDescricao"></textarea>
+        <textarea id="gDescricao" maxlength="6000"></textarea>
       </div>
       <div class="campo">
         <label for="gContatoNome">Pessoa de contato <span class="op">— quem atende</span></label>
         <div class="ajuda">Comece o telefone pelo DDD. Se não souber o número agora, escreva "a confirmar".</div>
-        <input id="gContatoNome" autocomplete="off">
+        <input id="gContatoNome" maxlength="200" autocomplete="off">
       </div>
       <div class="dupla">
         <div class="campo">
           <label for="gTelefone">Telefone ou WhatsApp</label>
-          <input id="gTelefone" inputmode="tel" placeholder="(19) 99999-0000">
+          <input id="gTelefone" maxlength="200" inputmode="tel" placeholder="(19) 99999-0000">
         </div>
         <div class="campo">
           <label for="gNatureza">Natureza <span class="op">(opcional)</span></label>
@@ -269,16 +283,16 @@ button:active{transform:translateY(1px)}
 
     <div class="cartao oculto" id="blocoMais">
       <div class="dupla">
-        <div class="campo"><label for="gBairro">Bairro ou distrito</label><input id="gBairro"></div>
+        <div class="campo"><label for="gBairro">Bairro ou distrito</label><input id="gBairro" maxlength="200"></div>
         <div class="campo"><label for="gZona">Zona</label><select id="gZona"></select></div>
       </div>
-      <div class="campo"><label for="gEndereco">Endereço</label><input id="gEndereco" placeholder="Rua, número"></div>
+      <div class="campo"><label for="gEndereco">Endereço</label><input id="gEndereco" maxlength="200" placeholder="Rua, número"></div>
       <div class="dupla">
-        <div class="campo"><label for="gAno">Ano de início</label><input id="gAno" inputmode="numeric" placeholder="Ex.: 1998"></div>
+        <div class="campo"><label for="gAno">Ano de início</label><input id="gAno" maxlength="10" inputmode="numeric" placeholder="Ex.: 1998"></div>
         <div class="campo"><label for="gParceria">Aberto a parcerias?</label><select id="gParceria"></select></div>
       </div>
-      <div class="campo"><label for="gEmail">E-mail</label><input id="gEmail" inputmode="email"></div>
-      <div class="campo"><label for="gRedes">Redes sociais ou site</label><input id="gRedes" placeholder="@perfil"></div>
+      <div class="campo"><label for="gEmail">E-mail</label><input id="gEmail" maxlength="200" inputmode="email"></div>
+      <div class="campo"><label for="gRedes">Redes sociais ou site</label><input id="gRedes" maxlength="200" placeholder="@perfil"></div>
       <div class="campo">
         <label for="gForma">Possível forma de atuação com o SESC</label>
         <select id="gForma"></select>
@@ -287,7 +301,7 @@ button:active{transform:translateY(1px)}
       <div class="campo">
         <label for="gObs">Observações</label>
         <div class="ajuda">Pistas valem muito: horários, com quem falar, restrições, quem indicou.</div>
-        <textarea id="gObs"></textarea>
+        <textarea id="gObs" maxlength="6000"></textarea>
       </div>
     </div>
 
@@ -342,8 +356,21 @@ const CONFIG = {
 };
 
 /* ==========================================================================
-   2. CONTEÚDO — 44 perguntas, listas e eixos
+   2. CONTEÚDO — perguntas, listas e eixos
    ========================================================================== */
+/* Municípios do contrato e a unidade SESC de cada um.
+   Fonte única: para incluir ou remover cidade, mexa só aqui. */
+const UNIDADE_PADRAO = "SESC Piracicaba";
+const MUNICIPIOS = [
+  ["Águas de São Pedro"], ["Anhembi"], ["Araras"], ["Bofete"], ["Boituva"],
+  ["Capivari"], ["Cerquilho"], ["Cesário Lange"], ["Charqueada"], ["Conchas"],
+  ["Cordeirópolis"], ["Corumbataí"], ["Elias Fausto"], ["Ipeúna"], ["Iracemápolis"],
+  ["Jumirim"], ["Laranjal Paulista"], ["Limeira"], ["Mombuca"], ["Pardinho"],
+  ["Pereiras"], ["Piracicaba"], ["Porangaba"], ["Porto Feliz"], ["Rafard"],
+  ["Rio Claro"], ["Rio das Pedras"], ["Saltinho"], ["Santa Gertrudes"],
+  ["Santa Maria da Serra"], ["São Pedro"], ["Tietê"]
+].map(([nome, unidade]) => ({ nome, unidade: unidade || UNIDADE_PADRAO }));
+
 const EIXOS = {
   GEAC:  {nome:"Música, teatro, dança e literatura", temas:"Música, Literatura, Cinema, Teatro, Dança, Circo"},
   GESC:  {nome:"Comunidade, ambiente e turismo",     temas:"Acessibilidade, Meio ambiente, Valorização social, Turismo"},
@@ -362,6 +389,7 @@ const PERGUNTAS = [
  ["LIT-03","GEAC","LITERATURA","Há alguma obra escrita sobre a cidade?","Um registro por obra. No contato, quem escreveu ou quem tem o exemplar."],
  ["LIT-04","GEAC","LITERATURA","Existem bibliotecas na cidade?","Um registro por biblioteca, incluindo as comunitárias e escolares abertas ao público."],
  ["CIN-01","GEAC","CINEMA","Há produtores ou produtoras de audiovisual na cidade?","Um registro por produtor ou produtora."],
+ ["CIN-02","GEAC","CINEMA","Existe algum cineclube em atividade na cidade?","Um registro por cineclube. Na descrição, diga onde exibe, com que frequência e quem organiza."],
  ["TEA-01","GEAC","TEATRO","Há escolas de teatro na cidade?","Um registro por escola."],
  ["TEA-02","GEAC","TEATRO","Há algum ator ou atriz de projeção nacional vivendo na cidade?","Um registro por pessoa."],
  ["TEA-03","GEAC","TEATRO","Existe algum grupo amador ou profissional de teatro na cidade?","Um registro por grupo."],
@@ -389,6 +417,7 @@ const PERGUNTAS = [
  ["ESP-01","GEDFE","ESPORTES","Quais escolas de modalidades esportivas existem na cidade?","Um registro por escola."],
  ["ESP-02","GEDFE","ESPORTES","Quais as modalidades esportivas mais praticadas na cidade?","Um registro por modalidade. No contato, quem organiza a prática."],
  ["ESP-03","GEDFE","ESPORTES","Existem grupos articulados praticantes de modalidades esportivas na cidade?","Um registro por grupo — times, corrida, ciclismo, skate."],
+ ["ESP-04","GEDFE","ESPORTES","Existem espaços ou complexos esportivos na cidade?","Um registro por espaço — ginásio, estádio, piscina, pista, quadra, centro esportivo. Na descrição, diga o que tem e quem pode usar."],
  ["AVI-01","GEAVT","ARTES VISUAIS","Há artistas plásticos na cidade?","Um registro por artista."],
  ["AVI-02","GEAVT","ARTES VISUAIS","Há ateliês de arte na cidade?","Um registro por ateliê."],
  ["AVI-03","GEAVT","ARTES VISUAIS","Há museus na cidade?","Um registro por museu. Diga o tipo na descrição — artes plásticas, histórico, religioso."],
@@ -428,6 +457,15 @@ const salvarLocal = () => {
   localStorage.setItem(CHAVE_ID, JSON.stringify(ident));
   localStorage.setItem(CHAVE_REG, JSON.stringify(registros));
 };
+
+/** Reduz o nome do município a uma forma comparável: sem acento, sem
+ *  maiúscula, sem espaço sobrando. "Iracemápolis" e "iracemapolis"
+ *  passam a ser reconhecidos como a mesma cidade. */
+function chaveMunicipio(s){
+  return String(s || "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
 
 function toast(txt, ms=2600){
   const t = $("toast"); t.textContent = txt; t.classList.add("on");
@@ -479,6 +517,7 @@ async function sincronizar(silencioso=true){
    ========================================================================== */
 let remotos = [];          // registros vindos da planilha
 let ultimaBusca = 0;
+let contatosOcultos = false;   // true quando o acesso não veio pelo link do município
 
 /** Lista única: o que está neste aparelho + o que veio da planilha, sem repetir. */
 function todos(){
@@ -508,7 +547,11 @@ function buscarRemotos(){
     function limpar(){ clearTimeout(t); try{ delete window[cb]; }catch(e){ window[cb] = undefined; } s.remove(); }
     window[cb] = d => { limpar(); resolve(d); };
     s.onerror = () => { limpar(); reject(new Error("falha de rede")); };
-    s.src = CONFIG.appsScriptUrl + "?m=" + encodeURIComponent(ident.municipio) + "&callback=" + cb;
+    // o token do município vai junto: sem ele, o servidor devolve os registros sem contato
+    s.src = CONFIG.appsScriptUrl
+          + "?m=" + encodeURIComponent(ident.municipio)
+          + "&k=" + encodeURIComponent(ident.token || "")
+          + "&callback=" + cb;
     document.body.appendChild(s);
   });
 }
@@ -521,6 +564,7 @@ async function sincronizarRemotos(silencioso=true){
     const d = await buscarRemotos();
     if (!d || !d.ok || !Array.isArray(d.registros)) return;
     remotos = d.registros;
+    contatosOcultos = !!d.contatos_ocultos;
     const novos = todos().length - antes;
     pintarTudo();
     if (!$("telaMeus").classList.contains("oculto")) pintarMeus(filtroCodigo);
@@ -561,6 +605,7 @@ function pintarRegua(){
     m.style.background = tem ? `var(--${p[1]})` : "rgba(255,255,255,.16)";
   });
   $("reguaN").textContent = feitas;
+  $("reguaTotal").textContent = PERGUNTAS.length;
   $("topoNum").textContent = todos().length;
   $("topoCidade").textContent = (ident && ident.municipio) || params.get("m") || "—";
 }
@@ -620,6 +665,54 @@ function abrirEixo(cod){
   ir("telaPerguntas");
 }
 
+/* ---------- município: lista fixa, com saída para "outro" ---------- */
+const VALOR_OUTRO = "__outro__";
+
+function acharMunicipio(nome){
+  const k = chaveMunicipio(nome);
+  return k ? MUNICIPIOS.find(m => chaveMunicipio(m.nome) === k) || null : null;
+}
+
+function unidadeDoMunicipio(nome){
+  const m = acharMunicipio(nome);
+  return (m && m.unidade) || params.get("u") || UNIDADE_PADRAO;
+}
+
+/** O município conforme a tela está agora: o fixo do link, o da lista ou o digitado. */
+function cidadeEscolhida(){
+  if (!$("campoCidadeFixa").classList.contains("oculto")) return $("cidadeFixaNome").textContent.trim();
+  if ($("fMunicipio").value === VALOR_OUTRO) return $("fMunicipioOutro").value.trim();
+  return $("fMunicipio").value.trim();
+}
+
+function montarListaMunicipios(){
+  const s = $("fMunicipio"); s.innerHTML = "";
+  const vazio = document.createElement("option");
+  vazio.value = ""; vazio.textContent = "Selecione a sua cidade…";
+  s.appendChild(vazio);
+  MUNICIPIOS.forEach(m => {
+    const o = document.createElement("option");
+    o.value = m.nome; o.textContent = m.nome; s.appendChild(o);
+  });
+  const outro = document.createElement("option");
+  outro.value = VALOR_OUTRO; outro.textContent = "Outro município";
+  s.appendChild(outro);
+  s.onchange = () => {
+    const ehOutro = s.value === VALOR_OUTRO;
+    $("campoCidadeOutro").classList.toggle("oculto", !ehOutro);
+    if (ehOutro) $("fMunicipioOutro").focus();
+  };
+}
+
+/** Mostra a cidade confirmada do link, ou devolve a lista para escolha. */
+function mostrarCidade(nome){
+  const fixa = !!nome;
+  $("campoCidadeFixa").classList.toggle("oculto", !fixa);
+  $("campoCidadeLista").classList.toggle("oculto", fixa);
+  $("campoCidadeOutro").classList.add("oculto");
+  if (fixa) $("cidadeFixaNome").textContent = nome;
+}
+
 function selects(){
   const mapa = {gTipo:"tipo", gNatureza:"natureza", gZona:"zona", gParceria:"parceria", gForma:"forma", gFonte:"fonte"};
   Object.entries(mapa).forEach(([id, lista]) => {
@@ -643,7 +736,7 @@ function abrirFicha(p){
   ["gTipo","gNatureza","gZona","gParceria","gForma","gFonte"].forEach(id => { $(id).value=""; $(id).classList.remove("erro"); });
   $("blocoMais").classList.add("oculto");
   $("btnMais").textContent = "+ Preencher os campos opcionais";
-  document.querySelectorAll(".msg-erro").forEach(e => e.remove());
+  document.querySelectorAll(".msg-erro, .contagem").forEach(e => e.remove());
   ir("telaFicha");
 }
 
@@ -735,11 +828,17 @@ function pintarMeus(codigo){
       ? "Tudo que a equipe da cidade já cadastrou, do mais recente para o mais antigo."
       : "Volte às áreas e comece pela pergunta mais fácil de responder.";
   const av = $("avisoPendentes");
-  av.innerHTML = pend
+  let avisos = pend
     ? `<div class="aviso amb"><b>${pend} ${pend===1?"registro ainda não foi enviado":"registros ainda não foram enviados"}.</b>
        Estão salvos neste aparelho. Verifique a conexão e toque abaixo para tentar de novo.
        <button class="btn-sec" style="margin-top:10px" onclick="sincronizar(false)">Tentar enviar de novo</button></div>`
     : "";
+  if (contatosOcultos && remotos.length){
+    avisos += `<div class="aviso info">Os telefones e e-mails dos registros feitos por outras pessoas estão ocultos,
+       porque este acesso não veio pelo link do seu município. Peça o link a quem recebeu o ofício do SESC —
+       tudo o que você registrar continua sendo salvo normalmente.</div>`;
+  }
+  av.innerHTML = avisos;
   lista.forEach(r => {
     const meu = registros.some(x => x.id === r.id);
     const selo = !meu ? `<span class="selo eq">da equipe</span>`
@@ -781,16 +880,46 @@ function limparErro(el){
 document.addEventListener("input",  e => limparErro(e.target));
 document.addEventListener("change", e => limparErro(e.target));
 
+/* ---------- contador de caracteres ----------
+   Aparece só quando o campo passa de 80% do limite; fica vermelho no teto.
+   O maxlength do próprio campo já impede digitar ou colar além disso, então
+   nada é cortado em silêncio no caminho até a planilha. */
+function atualizarContador(el){
+  const max = parseInt(el.getAttribute("maxlength") || "0", 10);
+  if (!max || max < 50) return;
+  const usado = el.value.length;
+  let c = el.parentNode.querySelector(".contagem");
+  if (usado < max * 0.8){ if (c) c.remove(); return; }
+  if (!c){
+    c = document.createElement("div"); c.className = "contagem";
+    el.parentNode.appendChild(c);
+  }
+  const cheio = usado >= max;
+  c.textContent = cheio
+    ? `Limite de ${max} caracteres atingido — continue nas observações, se precisar.`
+    : `${usado} de ${max} caracteres`;
+  c.classList.toggle("cheia", cheio);
+}
+document.addEventListener("input", e => {
+  if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) atualizarContador(e.target);
+});
+
 $("btnSalvarIdent").onclick = () => {
   document.querySelectorAll(".msg-erro").forEach(e => e.remove());
-  ["fMunicipio","fRespondente"].forEach(id => $(id).classList.remove("erro"));
+  ["fMunicipio","fMunicipioOutro","fRespondente"].forEach(id => $(id).classList.remove("erro"));
   let ok = true;
-  if (!$("fMunicipio").value.trim()){ marcarErro("fMunicipio","Informe o município."); ok = false; }
+  const municipio = cidadeEscolhida();
+  if (!municipio){
+    const outroAberto = !$("campoCidadeOutro").classList.contains("oculto");
+    marcarErro(outroAberto ? "fMunicipioOutro" : "fMunicipio",
+               outroAberto ? "Escreva o nome do município." : "Escolha o município.");
+    ok = false;
+  }
   if (!$("fRespondente").value.trim()){ marcarErro("fRespondente","Informe seu nome."); ok = false; }
   if (!ok) return;
   ident = {
-    municipio: $("fMunicipio").value.trim(),
-    unidade_sesc: params.get("u") || "",
+    municipio: municipio,
+    unidade_sesc: unidadeDoMunicipio(municipio),
     respondente: $("fRespondente").value.trim(),
     respondente_cargo: $("fCargo").value.trim(),
     respondente_telefone: $("fTelefone").value.trim(),
@@ -855,6 +984,14 @@ $("btnVerRegistros").onclick = () => pintarMeus(null);
 $("btnVoltarMeus").onclick = () => pintarMeus(filtroCodigo);
 $("btnContador").onclick = () => { if (ident) pintarMeus(null); };
 
+$("btnTrocarCidade").onclick = () => {
+  const atual = $("cidadeFixaNome").textContent.trim();
+  mostrarCidade("");
+  const naLista = acharMunicipio(atual);
+  $("fMunicipio").value = naLista ? naLista.nome : "";
+  $("fMunicipio").focus();
+};
+
 $("btnBaixarCsv").onclick = () => {
   const cols = ["id","enviado_em","municipio","unidade_sesc","respondente","respondente_contato","codigo","pergunta",
     "tema","eixo","nome","tipo","natureza","descricao","ano_inicio","endereco","bairro","zona","contato_nome",
@@ -873,15 +1010,19 @@ $("btnBaixarCsv").onclick = () => {
    ========================================================================== */
 (function iniciar(){
   selects();
+  montarListaMunicipios();
   const mUrl = params.get("m");
-  if (ident && mUrl && ident.municipio !== mUrl) ident = null;   // link de outro município
+  if (ident && mUrl && chaveMunicipio(ident.municipio) !== chaveMunicipio(mUrl)) ident = null;   // link de outro município
   if (ident){
     pintarTudo(); pintarEixos(); ir("telaEixos");
     if (registros.some(r => r._status !== "ok")) sincronizar(true);
     sincronizarRemotos(true);
   } else {
-    if (mUrl) $("fMunicipio").value = mUrl;
-    $("topoCidade").textContent = mUrl || "—";
+    // cidade do link: usa a grafia oficial da lista quando reconhece o nome
+    const daLista = acharMunicipio(mUrl);
+    const nomeLink = daLista ? daLista.nome : (mUrl || "").trim();
+    mostrarCidade(nomeLink);
+    $("topoCidade").textContent = nomeLink || "—";
     pintarRegua(); ir("telaIdent");
   }
   window.addEventListener("online", () => { sincronizar(true); sincronizarRemotos(true); });
