@@ -72,6 +72,9 @@ textarea{min-height:78px;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--musgo);box-shadow:0 0 0 3px rgba(31,107,82,.14)}
 input.erro,select.erro,textarea.erro{border-color:var(--alerta);box-shadow:0 0 0 3px rgba(176,41,47,.12)}
 .msg-erro{color:var(--alerta);font-size:12.5px;font-weight:600;margin-top:5px}
+.lgpd{background:#FBF6E9;border:1.5px solid #E2D2A8;border-radius:8px;padding:12px 13px;
+  font-size:13px;line-height:1.5;color:#5C4A1E;margin-bottom:14px}
+.lgpd b{display:block;margin-bottom:4px;font-size:13.5px}
 .contagem{font-size:12px;color:var(--tinta-40);margin-top:5px;text-align:right}
 .contagem.cheia{color:var(--alerta);font-weight:600;text-align:left}
 .cidade-fixa{display:flex;align-items:center;gap:9px;background:#E4F0EA;border:1.5px solid #BBD9CB;
@@ -211,6 +214,13 @@ button:active{transform:translateY(1px)}
           <input id="fEmail" maxlength="120" inputmode="email" autocomplete="email">
         </div>
       </div>
+      <div class="lgpd">
+        <b>Como estes dados serão usados</b>
+        As informações enviadas aqui compõem o mapeamento cultural do SESC Piracicaba e poderão,
+        mais à frente, integrar um portal público de consulta sobre a cultura da região.
+        Nome, telefone e e-mail de pessoas físicas só aparecerão publicamente com autorização da
+        própria pessoa — a cada registro com contato, você indica se existe essa autorização.
+      </div>
       <button class="btn" id="btnSalvarIdent">Começar o mapeamento</button>
     </div>
     <div class="aviso info">Este mapeamento é compartilhado: você verá o que as outras pessoas da sua cidade registrarem, e elas verão o que você registrar. Os contatos serão usados apenas para a articulação de programação cultural entre o SESC e o município.</div>
@@ -276,6 +286,16 @@ button:active{transform:translateY(1px)}
           <label for="gNatureza">Natureza <span class="op">(opcional)</span></label>
           <select id="gNatureza"></select>
         </div>
+      </div>
+      <div class="campo">
+        <label for="gConsent">Este contato pode aparecer no portal público?</label>
+        <div class="ajuda">Pergunte à pessoa quando der. Na dúvida, escolha "uso interno" — dá para mudar depois.</div>
+        <select id="gConsent">
+          <option value="">Selecione</option>
+          <option value="institucional">É contato de órgão público (prefeitura, secretaria, equipamento municipal)</option>
+          <option value="autorizado">Sim — a pessoa autorizou a divulgação</option>
+          <option value="restrito">Não — uso interno da pesquisa</option>
+        </select>
       </div>
     </div>
 
@@ -733,7 +753,7 @@ function abrirFicha(p){
   $("fichaDica").textContent = p[4];
   ["gNome","gDescricao","gContatoNome","gTelefone","gBairro","gEndereco","gAno","gEmail","gRedes","gObs"]
     .forEach(id => { $(id).value = ""; $(id).classList.remove("erro"); });
-  ["gTipo","gNatureza","gZona","gParceria","gForma","gFonte"].forEach(id => { $(id).value=""; $(id).classList.remove("erro"); });
+  ["gTipo","gNatureza","gZona","gParceria","gForma","gFonte","gConsent"].forEach(id => { $(id).value=""; $(id).classList.remove("erro"); });
   $("blocoMais").classList.add("oculto");
   $("btnMais").textContent = "+ Preencher os campos opcionais";
   document.querySelectorAll(".msg-erro, .contagem").forEach(e => e.remove());
@@ -764,7 +784,7 @@ const CAMPOS_DETALHE = [
   ["zona","Zona"], ["contato_nome","Pessoa de contato"], ["telefone","Telefone ou WhatsApp"],
   ["email","E-mail"], ["redes","Redes sociais ou site"], ["parceria","Aberto a parcerias?"],
   ["forma_sesc","Possível forma de atuação com o SESC"], ["fonte","Como soube"],
-  ["observacoes","Observações"]
+  ["observacoes","Observações"], ["consentimento","Divulgação pública do contato"]
 ];
 
 function abrirDetalhe(r){
@@ -939,12 +959,16 @@ $("btnMais").onclick = () => {
 
 $("btnSalvarReg").onclick = async () => {
   document.querySelectorAll(".msg-erro").forEach(e => e.remove());
-  ["gNome","gTipo","gDescricao"].forEach(id => $(id).classList.remove("erro"));
+  ["gNome","gTipo","gDescricao","gConsent"].forEach(id => $(id).classList.remove("erro"));
   let ok = true;
   if (!$("gNome").value.trim()){ marcarErro("gNome","Escreva o nome — é o que identifica o registro."); ok = false; }
   if (!$("gTipo").value){ marcarErro("gTipo","Escolha um tipo."); ok = false; }
   if (!$("gDescricao").value.trim()){ marcarErro("gDescricao","Uma frase já basta."); ok = false; }
-  if (!ok){ $("gNome").scrollIntoView({behavior:"smooth", block:"center"}); return; }
+  const temContato = $("gContatoNome").value.trim() || $("gTelefone").value.trim() || $("gEmail").value.trim();
+  if (temContato && !$("gConsent").value){
+    marcarErro("gConsent","Diga se este contato pode aparecer publicamente."); ok = false;
+  }
+  if (!ok){ (document.querySelector(".erro") || $("gNome")).scrollIntoView({behavior:"smooth", block:"center"}); return; }
 
   const p = perguntaAtual;
   const reg = {
@@ -960,7 +984,8 @@ $("btnSalvarReg").onclick = async () => {
     contato_nome:$("gContatoNome").value.trim(), telefone:$("gTelefone").value.trim(),
     email:$("gEmail").value.trim(), redes:$("gRedes").value.trim(),
     parceria:$("gParceria").value, forma_sesc:$("gForma").value,
-    fonte:$("gFonte").value, observacoes:$("gObs").value.trim()
+    fonte:$("gFonte").value, observacoes:$("gObs").value.trim(),
+    consentimento:$("gConsent").value
   };
 
   registros.push({...reg, _status:"pendente"});
@@ -995,7 +1020,7 @@ $("btnTrocarCidade").onclick = () => {
 $("btnBaixarCsv").onclick = () => {
   const cols = ["id","enviado_em","municipio","unidade_sesc","respondente","respondente_contato","codigo","pergunta",
     "tema","eixo","nome","tipo","natureza","descricao","ano_inicio","endereco","bairro","zona","contato_nome",
-    "telefone","email","redes","parceria","forma_sesc","fonte","observacoes"];
+    "telefone","email","redes","parceria","forma_sesc","fonte","observacoes","consentimento"];
   const esc = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
   const csv = "\uFEFF" + [cols.join(";"), ...todos().map(r => cols.map(c => esc(r[c])).join(";"))].join("\r\n");
   const a = document.createElement("a");
